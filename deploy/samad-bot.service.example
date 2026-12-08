@@ -1,0 +1,26 @@
+[Unit]
+Description=Samad food reservation scheduler
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Create a dedicated user and directory, for example:
+#   sudo useradd --system --home /opt/samad-bot --shell /usr/sbin/nologin samad
+#   sudo chown -R samad:samad /opt/samad-bot
+User=samad
+Group=samad
+WorkingDirectory=/opt/samad-bot
+EnvironmentFile=/opt/samad-bot/.env
+Environment=HEADLESS=1
+Environment=SAMAD_IMPLEMENTATION=api
+# The scheduler is a long-running loop and respects SAMAD_RUN_DAYS /
+# SAMAD_RUN_TIME. It writes state to /opt/samad-bot/data by default.
+ExecStart=/opt/samad-bot/.venv/bin/python /opt/samad-bot/scheduler_main.py
+Restart=always
+RestartSec=30
+# Give an in-flight booking time to finish before stopping.
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

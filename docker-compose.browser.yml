@@ -1,0 +1,74 @@
+name: samad-browser
+
+# Headless Selenium deployment.
+#
+# Default service: long-running Tuesday/Wednesday scheduler (browser engine).
+# Manual one-shot run:
+#   docker compose -f docker-compose.browser.yml --profile manual run --rm samad-browser
+#
+# Both services share /data and the same run lock, so they can never book twice
+# at the same time.
+
+services:
+  samad-scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BASE_IMAGE: ${SAMAD_BASE_IMAGE:-python:3.11-slim-bookworm}
+    image: samad-browser:latest
+    container_name: samad-browser-scheduler
+    command: ["python", "scheduler_main.py", "--implementation", "browser"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TZ: ${SAMAD_TIMEZONE:-Asia/Tehran}
+      HEADLESS: "1"
+      SAMAD_NO_SANDBOX: "1"
+      SAMAD_BROWSER: chromium
+      SAMAD_IMPLEMENTATION: browser
+      SAMAD_STATE_DIR: /data
+      SAMAD_STATE_FILE: /data/state.json
+      SAMAD_LOCK_FILE: /data/run.lock
+    volumes:
+      - samad-browser-data:/data
+    shm_size: "1gb"
+    restart: unless-stopped
+    stop_grace_period: 30s
+    # Telegram is the only reporting channel.
+    logging:
+      driver: none
+
+  samad-browser:
+    profiles: ["manual"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BASE_IMAGE: ${SAMAD_BASE_IMAGE:-python:3.11-slim-bookworm}
+    image: samad-browser:latest
+    container_name: samad-browser
+    command: ["python", "main.py"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TZ: ${SAMAD_TIMEZONE:-Asia/Tehran}
+      HEADLESS: "1"
+      SAMAD_NO_SANDBOX: "1"
+      SAMAD_BROWSER: chromium
+      SAMAD_IMPLEMENTATION: browser
+      SAMAD_STATE_DIR: /data
+      SAMAD_STATE_FILE: /data/state.json
+      SAMAD_LOCK_FILE: /data/run.lock
+    volumes:
+      - samad-browser-data:/data
+    shm_size: "1gb"
+    restart: "no"
+    stop_grace_period: 30s
+    logging:
+      driver: none
+
+volumes:
+  samad-browser-data:

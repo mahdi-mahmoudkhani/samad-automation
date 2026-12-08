@@ -1,0 +1,25 @@
+# Keep credentials, local environments, tests, and runtime output out of images.
+.env
+.env.*
+!.env.example
+
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Development-only files never enter production images.
+tests/
+requirements-dev.txt
+*.log
+reservation.log
+debug/
+debug_test_tmp/
+data/
+
+.git/
+.gitignore
+.DS_Store

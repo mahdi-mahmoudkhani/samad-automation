@@ -1,0 +1,64 @@
+name: samad-api
+
+# API-only deployment.  `docker compose -f docker-compose.api.yml up -d` starts
+# the long-running Tuesday/Wednesday scheduler.  The manual one-shot API service
+# is available through the "manual" profile:
+#
+#   docker compose -f docker-compose.api.yml --profile manual run --rm samad-api
+#
+# Both services share /data and the same run lock, so they can never book twice
+# at the same time.
+
+services:
+  samad-scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+      args:
+        BASE_IMAGE: ${SAMAD_BASE_IMAGE:-python:3.11-slim-bookworm}
+    image: samad-api:latest
+    container_name: samad-scheduler
+    command: ["python", "scheduler_main.py", "--implementation", "api"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TZ: ${SAMAD_TIMEZONE:-Asia/Tehran}
+      SAMAD_IMPLEMENTATION: api
+      SAMAD_STATE_DIR: /data
+      SAMAD_STATE_FILE: /data/state.json
+      SAMAD_LOCK_FILE: /data/run.lock
+    volumes:
+      - samad-api-data:/data
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging:
+      driver: none
+
+  samad-api:
+    profiles: ["manual"]
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+      args:
+        BASE_IMAGE: ${SAMAD_BASE_IMAGE:-python:3.11-slim-bookworm}
+    image: samad-api:latest
+    container_name: samad-api
+    command: ["python", "api_main.py"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TZ: ${SAMAD_TIMEZONE:-Asia/Tehran}
+      SAMAD_IMPLEMENTATION: api
+      SAMAD_STATE_DIR: /data
+      SAMAD_STATE_FILE: /data/state.json
+      SAMAD_LOCK_FILE: /data/run.lock
+    volumes:
+      - samad-api-data:/data
+    restart: "no"
+    logging:
+      driver: none
+
+volumes:
+  samad-api-data:

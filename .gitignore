@@ -1,0 +1,22 @@
+# Credentials and personal configuration
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Runtime state, lock files, and logs
+data/
+*.log
+reservation.log
+safari.log
+debug/
+debug_test_tmp/
+
+# macOS
+.DS_Store
